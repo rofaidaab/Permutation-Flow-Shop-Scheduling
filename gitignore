@@ -1,0 +1,17 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# IDE settings
+.vscode/
+
+# License and environment files
+gurobi.lic
+.env
+
+# Logs
+*.log
