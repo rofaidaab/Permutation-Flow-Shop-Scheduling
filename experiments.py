@@ -5,9 +5,12 @@ import csv
 from pathlib import Path
 
 import gurobipy as gp
+from docplex.mp.utils import DOcplexException
+from cplex.exceptions import CplexError
 
 from utils import instance, cmax
 from milp import milp
+from milp_cplex import milp_cplex
 from bounds import bornes
 from heuristics import neh, recuit
 
@@ -21,9 +24,10 @@ def run_experiments():
     results = []
 
     print(
-        "\n n  m | MILP  LB_grb  gap%  temps(s) "
-        "| LB1  LB2  LB3 | NEH  RS  t_NEH  t_RS"
-    )
+    "\n n  m | GUROBI: Cmax LB Gap% Time "
+    "| CPLEX: Cmax LB Gap% Time "
+    "| LB1 LB2 LB3 | NEH RS t_NEH t_RS"
+     )
 
     for n in sizes:
 
@@ -47,11 +51,15 @@ def run_experiments():
         # Lower bounds
         l = bornes(p) #LB1, LB2, LB3
 
-        # Default MILP results to avoid errors in case MILP fails
+        # Default GUROBI results to avoid errors in case it fails
         obj = lb = gap = t = None
         opt = False
 
-        # Exact method
+        # Default CPLEX results to avoid errors in case it fails
+        obj_c = lb_c = gap_c = t_c = None
+        opt_c = False
+
+        # Exact method: GUROBI
         try:
 
             obj, lb, gap, t, opt, _ = milp(p)
@@ -67,9 +75,25 @@ def run_experiments():
 
             res = f"MILP unavailable ({e})"
 
+        # Exact method: CPLEX
+        try:
+
+            obj_c, lb_c, gap_c, t_c, opt_c, _ = milp_cplex(p)
+
+            res_c = (
+                f"{obj_c:5d} "
+                f"{lb_c:7.1f} "
+                f"{100 * gap_c:5.1f} "
+                f"{t_c:9.2f}"
+            )
+
+        except (DOcplexException, CplexError, RuntimeError) as e:
+
+            res_c = f"CPLEX unavailable ({e})"
+
         # Display results
         print(
-            f"{n:2d} {m:2d} | {res} | "
+            f"{n:2d} {m:2d} | {res} | {res_c} | "
             f"{l[0]} {l[1]} {l[2]} | "
             f"{h} {s} {th:.4f} {ts:.2f}",
             flush=True
@@ -80,7 +104,8 @@ def run_experiments():
             n, m,
             obj, lb, gap, t, opt,
             l[0], l[1], l[2],
-            h, s, th, ts
+            h, s, th, ts,
+            obj_c, lb_c, gap_c, t_c, opt_c
         ])
 
     # Save results to CSV
@@ -109,7 +134,12 @@ def run_experiments():
             "NEH",
             "SA",
             "NEH_Time",
-            "SA_Time"
+            "SA_Time",
+            "CPLEX",
+            "CPLEX_LB",
+            "CPLEX_Gap",
+            "CPLEX_Time",
+            "CPLEX_Optimal"
         ])
 
         writer.writerows(results)
