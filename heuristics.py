@@ -8,23 +8,23 @@ def meilleure_insertion(seq, j, p):
 
     return min(
         (
-            seq[:k] + [j] + seq[k:]
+            seq[:k] + [j] + seq[k:] # try inserting job j at position k
             for k in range(len(seq) + 1)
         ),
-        key=lambda s: cmax(s, p)
+        key=lambda s: cmax(s, p)#cempare the makespan of each sequence and return the one with the minimum makespan
     )
 
 
-def neh(p):
+def neh(p): 
 
     seq = []
 
     jobs = sorted(
         range(len(p)),
         key=lambda j: -sum(p[j])
-    )
+    ) #order jobs by decreasing total processing time
 
-    for j in jobs:
+    for j in jobs: #for each job in the ordered list, insert it into the best position in the current sequence
         seq = meilleure_insertion(seq, j, p)
 
     return seq

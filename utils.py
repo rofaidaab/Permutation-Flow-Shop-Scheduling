@@ -27,4 +27,4 @@ def completion(seq, p):
 
 #returns the end time of the last job in the last machine
 def cmax(seq, p):
-    return completion(seq, p)[-1][-1]
+    return completion(seq, p)[-1][-1] #-1 for the last job, -1 for the last machine

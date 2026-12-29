@@ -56,3 +56,4 @@ def gantt(seq, p, fichier):
     plt.tight_layout()
     plt.savefig(fichier, dpi=150)
     plt.close(fig)
+

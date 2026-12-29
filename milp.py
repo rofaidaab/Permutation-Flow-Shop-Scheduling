@@ -1,10 +1,11 @@
-import gurobipy as gp
-from gurobipy import GRB
+#gurobipy is a python interface for gurobi
+import gurobipy as gp 
+from gurobipy import GRB #GRB is a constant class that contains the values of the different types of variables and constraints in Gurobi
 
 from utils import cmax
 
 
-def milp(p, limit=60):
+def milp(p, limit=60): #get the problem dimensions 
 
     n, m = len(p), len(p[0])
     J, I = range(n), range(m)
@@ -19,6 +20,7 @@ def milp(p, limit=60):
     x = md.addVars(n, n, vtype=GRB.BINARY) #which job is assigned to which position
     C = md.addVars(n, m, lb=0)#the end time of each position on each machine
 
+    #affection constraints
     md.addConstrs(
         x.sum(j, "*") == 1 for j in J
     )
@@ -30,15 +32,15 @@ def milp(p, limit=60):
     # Scheduling constraints
     for k in J:
         for i in I:
-
+             #time taken by job j on machine i
             d = gp.quicksum(
                 p[j][i] * x[j, k] for j in J
             )
-
+            #the end time of job  on machine i(machine availability)
             md.addConstr(
                 C[k, i] >= d + (C[k-1, i] if k else 0)
             )
-
+            # job k cannot start on machine i until it has finished on machine i-1 (job precedence)
             if i:
                 md.addConstr(
                     C[k, i] >= C[k, i-1] + d
@@ -55,13 +57,16 @@ def milp(p, limit=60):
         raise RuntimeError("No feasible solution found.")
 
     # Retrieve the sequence
-    seq = [
-        next(j for j in J if x[j, k].X > 0.5)
-        for k in J
-    ]
+    seq = []
+
+    for k in J:
+        for j in J:
+            if x[j, k].X > 0.5:#X is the value of the variable in the optimal solution
+               seq.append(j)
+               break
 
     return (
-        cmax(seq, p),
+        cmax(seq, p),#make span of the optimal sequence
         md.ObjBound,#gurobi's lower bound
         md.MIPGap,#relative optimality gap
         md.Runtime,#execution time
