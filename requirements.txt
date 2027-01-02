@@ -1,2 +1,4 @@
 gurobipy
+docplex
+cplex
 matplotlib
